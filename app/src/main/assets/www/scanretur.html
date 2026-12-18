@@ -48,7 +48,7 @@ button{font:inherit}
   <div class="header-actions">
     <button id="btnKamera" class="header-btn camera-off">CAM OFF</button>
     <button id="btnSenter" class="header-btn flash-off" disabled>FLASH</button>
-        <button id="btnKirimHdr" class="header-btn refresh-btn">KIRIM</button>
+    <button id="btnKirimHdr" class="header-btn refresh-btn">KIRIM</button>
   </div>
 </header>
 <div class="stats">
@@ -74,23 +74,36 @@ button{font:inherit}
 <div id="riwayatModal" class="modal"><div class="sheet"><div class="sheet-head"><b>RIWAYAT RETUR HARI INI</b><button class="sheet-close" data-tutup="riwayatModal">TUTUP</button></div><div class="sheet-body"><div id="listRiwayat" class="list"></div></div></div></div>
 <div id="manualModal" class="modal"><div class="sheet"><div class="sheet-head"><b>INPUT RESI RETUR</b><button class="sheet-close" data-tutup="manualModal">TUTUP</button></div><div class="sheet-body"><textarea id="manualText" placeholder="Tempel atau ketik satu atau banyak resi..."></textarea><button id="btnProsesManual" class="save-btn">PROSES</button></div></div></div>
 <div id="alertInfo"><h2 id="alertJudul">PERHATIAN</h2><div id="alertPesan">Periksa paket.</div><div id="alertResi" style="font-size:22px;font-weight:900;margin-top:16px"></div><button id="alertOk">MENGERTI</button></div>
-<script src="./native-scanner.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js" crossorigin="anonymous"></script>
 <script src="./config.js"></script><script src="./logic.js"></script>
 <script>
 (() => {
   "use strict";
-  const CFG=globalThis.SRF_SCAN_CONFIG||{}, KEY="srf_scan_retur_v46", $=(id)=>document.getElementById(id);
+  const CFG=globalThis.SRF_SCAN_CONFIG||{}, KEY="srf_scan_retur_v46", CACHE_KEY="srf_shared_cache_v1", $=(id)=>document.getElementById(id);
   const esc=(s)=>String(s==null?"":s).replace(/[&<>"']/g,(m)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
   const hariIni=()=>new Date().toLocaleDateString("sv-SE");
   const jam=(iso)=>{try{return iso?new Date(iso).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"}):"";}catch(e){return "";}};
   const varian=(x)=>[x.sku,[x.warna,x.size].filter(Boolean).join(" / ")].filter(Boolean).join(" • ");
+  const loadShared=()=>{try{const c=JSON.parse(localStorage.getItem(CACHE_KEY)||"null");return c&&typeof c==="object"?c:null;}catch(e){return null;}};
+  const saveShared=(c)=>{try{localStorage.setItem(CACHE_KEY,JSON.stringify(c));}catch(e){}};
   const base={cfg:{url:CFG.APP_URL||"",kunci:CFG.KUNCI_API||"",perangkat:CFG.DEFAULT_PERANGKAT||"",ekspedisiAktif:{}},cache:{dicetak:[],batal:[],gagal:[],returPembeli:[],keluarHariIni:[],hariIni:{print:0,keluar:0,batal:0,retur:0},waktu:0},antrean:[],riwayat:[],tanggal:hariIni()};
-  let S=(()=>{try{const p=JSON.parse(localStorage.getItem(KEY)||"{}");return Object.assign({},base,p,{cfg:Object.assign({},base.cfg,p.cfg||{}),cache:Object.assign({},base.cache,p.cache||{}),antrean:Array.isArray(p.antrean)?p.antrean:[],riwayat:Array.isArray(p.riwayat)?p.riwayat:[]});}catch(e){return JSON.parse(JSON.stringify(base));}})();
+  let S=(()=>{
+    try{
+      const p=JSON.parse(localStorage.getItem(KEY)||"{}");
+      const shared=loadShared();
+      return Object.assign({},base,p,{
+        cfg:Object.assign({},base.cfg,p.cfg||{}),
+        cache:Object.assign({},base.cache,p.cache||{},shared||{}),
+        antrean:Array.isArray(p.antrean)?p.antrean:[],
+        riwayat:Array.isArray(p.riwayat)?p.riwayat:[]
+      });
+    }catch(e){return JSON.parse(JSON.stringify(base));}
+  })();
   if(S.tanggal!==hariIni()){S.riwayat=[];S.tanggal=hariIni();}
-  const simpan=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}};
-  let audio;function bunyi(pola){if(!SRFLogic.prefs().sound)return;try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();if(audio.state==="suspended")audio.resume();let t=audio.currentTime;pola.forEach(([f,d])=>{const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=f;o.type="square";g.gain.value=0.2;o.connect(g);g.connect(audio.destination);o.start(t);o.stop(t+d);t+=d+0.06;});}catch(e){}}
-  const getar=(p)=>{try{if(SRFLogic.prefs().vibrate&&navigator.vibrate)navigator.vibrate(p);}catch(e){}};
-  function bicara(teks){if(!("speechSynthesis" in window)||!teks||!SRFLogic.prefs().sound)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(SRFLogic.fonetikTeks(teks));u.lang="id-ID";u.rate=1.1;speechSynthesis.speak(u);}catch(e){}}
+  const simpan=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));if(S.cache&&S.cache.waktu)saveShared(S.cache);}catch(e){}};
+  let audio;function bunyi(pola){try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();if(audio.state==="suspended")audio.resume();let t=audio.currentTime;pola.forEach(([f,d])=>{const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=f;o.type="square";g.gain.value=0.2;o.connect(g);g.connect(audio.destination);o.start(t);o.stop(t+d);t+=d+0.06;});}catch(e){}}
+  const getar=(p)=>{try{if(navigator.vibrate)navigator.vibrate(p);}catch(e){}};
+  function bicara(teks){if(!("speechSynthesis" in window)||!teks)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(SRFLogic.fonetikTeks(teks));u.lang="id-ID";u.rate=1.1;speechSynthesis.speak(u);}catch(e){}}
   function perluKembali(x){const f=String(x.konfirmasiFisik||x.fisik||"").trim().toUpperCase();return f !== "SUDAH KEMBALI" && f !== "-";}
   function render(){
     const returHariIni=S.riwayat.filter((x)=>x.jenis==="RETUR").length;
@@ -107,19 +120,43 @@ button{font:inherit}
   }
   let qr=null,jalan=false,senter=false,lastCode="",lastTime=0,sedangSync=false;
   function tampilStatus(resi,res){const qty=res.info?Number(res.info.qty||1):1,multi=res.tipe==="ok"&&qty>1;let k="status-box";if(res.tipe==="ok")k+=multi?" st-multi":" st-green";else if(res.tipe==="duplikat")k+=" st-yellow";else k+=" st-red";$("statusBox").className=k;$("statusText").textContent=res.pesan||"Periksa paket";$("statusResi").textContent=resi;$("statusProduk").textContent=res.info?varian(res.info):"";$("statusQty").textContent=multi?`ISI ${qty} PCS — CEK FISIK PAKET`:"";$("statusQty").classList.toggle("show",multi);}
-  function prosesHasil(resi,res,autoSync=true){const qty=res.info?Number(res.info.qty||1):1,multi=res.tipe==="ok"&&qty>1;tampilStatus(resi,res);if(res.tipe==="ok"){if(multi){bunyi([[1450,0.14],[1050,0.14],[1450,0.22]]);getar([180,90,180,90,240]);}else{bunyi(SRFLogic.nada("ok"));getar(60);}bicara(res.ucapan);if(res.statusAsal==="BATAL"){$("alertJudul").textContent="PAKET BATAL";$("alertPesan").textContent="PAKET BATAL KEMBALI. CEK FISIK PAKET.";$("alertResi").textContent=resi;$("alertInfo").classList.add("show");}}else{bunyi(SRFLogic.nada("dup"));getar([80,60,80]);bicara(res.ucapan);}if(res.catat){const waktu=new Date().toISOString();S.antrean.push({id:Date.now()+"-"+Math.random().toString(36).slice(2,6),resi,jenis:"RETUR",waktu,statusAsal:res.statusAsal||"RETUR"});S.riwayat.push({resi,jenis:"RETUR",waktu,tipe:res.tipe,qty,statusAsal:res.statusAsal||"RETUR"});simpan();render();if(autoSync&&navigator.onLine)kirimAntrean();}}
+  function prosesHasil(resi,res,autoSync=true){const qty=res.info?Number(res.info.qty||1):1,multi=res.tipe==="ok"&&qty>1;tampilStatus(resi,res);if(res.tipe==="ok"){if(multi){bunyi([[1450,0.14],[1050,0.14],[1450,0.22]]);getar([180,90,180,90,240]);}else{bunyi([[1200,0.12]]);getar(60);}bicara(res.ucapan);if(res.statusAsal==="BATAL"){$("alertJudul").textContent="PAKET BATAL";$("alertPesan").textContent="PAKET BATAL KEMBALI. CEK FISIK PAKET.";$("alertResi").textContent=resi;$("alertInfo").classList.add("show");}}else{bunyi([[700,0.12],[700,0.12]]);getar([80,60,80]);bicara(res.ucapan);}if(res.catat){const waktu=new Date().toISOString();S.antrean.push({id:Date.now()+"-"+Math.random().toString(36).slice(2,6),resi,jenis:"RETUR",waktu,statusAsal:res.statusAsal||"RETUR"});S.riwayat.push({resi,jenis:"RETUR",waktu,tipe:res.tipe,qty,statusAsal:res.statusAsal||"RETUR"});simpan();render();if(autoSync&&navigator.onLine)kirimAntrean();}}
   function onScan(raw){const resi=SRFLogic.normalisasi(raw),now=Date.now();if(!resi||(resi===lastCode&&now-lastTime<2200))return;lastCode=resi;lastTime=now;prosesHasil(resi,SRFLogic.prosesRetur(resi,S),true);}
-  async function kirimAntrean(){if(sedangSync||!S.antrean.length||!navigator.onLine||!String(S.cfg.url||"").includes("/exec"))return;sedangSync=true;try{const batch=S.antrean.slice(0,200);const r=await fetch(S.cfg.url,{method:"POST",mode:"cors",redirect:"follow",headers:{"Content-Type":"text/plain;charset=UTF-8"},body:JSON.stringify({kunci:S.cfg.kunci||"",aksi:"scan",items:batch.map((x)=>({resi:x.resi,jenis:x.jenis,waktu:x.waktu,perangkat:S.cfg.perangkat||"HP-PACKING"}))})});const j=await r.json();if(r.ok&&j&&j.status!=="error"){const ids=new Set(batch.map((x)=>x.id));S.antrean=S.antrean.filter((x)=>!ids.has(x.id));simpan();render();}}catch(e){}finally{sedangSync=false;}}
-  async function kirimAntreanManual(){if(!navigator.onLine){$("statusText").textContent="Offline — antrean disimpan di HP";return;}if(!String(S.cfg.url||"").includes("/exec")){$("statusText").textContent="URL Apps Script belum diatur";return;}await kirimAntrean();}
-  async function tarikData(){if(sedangSync)return;if(!navigator.onLine){$("statusText").textContent="Offline — antrean disimpan di HP";return;}if(!String(S.cfg.url||"").includes("/exec")){$("statusText").textContent="URL Apps Script belum benar";return;}sedangSync=true;$("btnSync").textContent="SYNC...";try{const r=await fetch(S.cfg.url,{method:"POST",mode:"cors",redirect:"follow",headers:{"Content-Type":"text/plain;charset=UTF-8"},body:JSON.stringify({kunci:S.cfg.kunci||"",aksi:"ambil_scanner",hari:3})});const j=await r.json();if(r.ok&&j&&j.status!=="error"){S.cache={dicetak:j.dicetak||[],batal:j.batal||[],gagal:j.gagal||[],returPembeli:j.returPembeli||[],keluarHariIni:j.keluarHariIni||[],hariIni:j.hariIni||S.cache.hariIni,waktu:Date.now()};simpan();render();$("statusText").textContent="Data berhasil diperbarui";}}catch(e){$("statusText").textContent="Sinkronisasi gagal";}finally{sedangSync=false;$("btnSync").textContent="TARIK DATA";}}
+  async function kirimAntrean(){
+    if(sedangSync||!S.antrean.length||!navigator.onLine||!String(S.cfg.url||"").includes("/exec"))return;sedangSync=true;
+    try{
+      const batch=S.antrean.slice(0,200);
+      const r=await fetch(S.cfg.url,{method:"POST",mode:"cors",redirect:"follow",headers:{"Content-Type":"text/plain;charset=UTF-8"},body:JSON.stringify({kunci:S.cfg.kunci||"",aksi:"scan",items:batch.map((x)=>({resi:x.resi,jenis:x.jenis,waktu:x.waktu,perangkat:S.cfg.perangkat||"HP-PACKING"}))})});
+      const txt=await r.text(); let j=null; try{j=JSON.parse(txt);}catch(pe){}
+      if(r.ok&&j&&j.status!=="error"){const ids=new Set(batch.map((x)=>x.id));S.antrean=S.antrean.filter((x)=>!ids.has(x.id));simpan();render();}
+    }catch(e){}finally{sedangSync=false;}
+  }
+  async function tarikData(){
+    if(sedangSync)return;
+    if(!navigator.onLine){$("statusText").textContent="Offline — antrean disimpan di HP";return;}
+    if(!String(S.cfg.url||"").includes("/exec")){$("statusText").textContent="URL Apps Script belum benar";return;}
+    sedangSync=true;$("btnSync").textContent="SYNC...";
+    try{
+      const r=await fetch(S.cfg.url,{method:"POST",mode:"cors",redirect:"follow",headers:{"Content-Type":"text/plain;charset=UTF-8"},body:JSON.stringify({kunci:S.cfg.kunci||"",aksi:"ambil_scanner",hari:3})});
+      const txt=await r.text(); let j=null; try{j=JSON.parse(txt);}catch(pe){$("statusText").textContent="Gagal sync: respons bukan JSON";return;}
+      if(r.ok&&j&&j.status!=="error"){
+        S.cache=Object.assign({},S.cache,j,{dicetak:j.dicetak||[],batal:j.batal||[],gagal:j.gagal||[],returPembeli:j.returPembeli||[],keluarHariIni:j.keluarHariIni||[],hariIni:j.hariIni||S.cache.hariIni,waktu:Date.now()});
+        saveShared(S.cache);simpan();render();$("statusText").textContent="Data berhasil diperbarui";
+      }else{$("statusText").textContent="Gagal sync: "+((j&&(j.message||j.error))||"error");}
+    }catch(e){$("statusText").textContent="Sinkronisasi gagal";}finally{sedangSync=false;$("btnSync").innerHTML="TARIK<br>DATA";}
+  }
   $("btnKamera").onclick=async()=>{if(jalan){try{await qr.stop();}catch(e){}jalan=false;senter=false;$("btnKamera").textContent="CAM OFF";$("btnKamera").className="header-btn camera-off";$("btnSenter").disabled=true;$("btnSenter").className="header-btn flash-off";$("statusText").textContent="Kamera mati, scanner siap";return;}try{qr=qr||new Html5Qrcode("reader",{verbose:false});await qr.start({facingMode:"environment"},{fps:12,qrbox:{width:280,height:140}},(t)=>onScan(t),()=>{});jalan=true;$("btnKamera").textContent="CAM ON";$("btnKamera").className="header-btn camera-on";$("statusText").textContent="Arahkan kamera ke barcode retur";$("btnSenter").disabled=false;}catch(e){$("statusText").textContent="Kamera gagal dibuka";}};
   $("btnSenter").onclick=async()=>{if(!jalan||!qr)return;try{const t=qr.getRunningTrackCameraCapabilities().torchFeature();if(t.isSupported()){senter=!senter;await t.apply(senter);$("btnSenter").className="header-btn "+(senter?"flash-on":"flash-off");}}catch(e){}};
-  $("btnSync").onclick=tarikData;$("alertOk").onclick=()=>$("alertInfo").classList.remove("show");
-  document.querySelectorAll("[data-buka]").forEach((b)=>{b.onclick=()=>{if(b.dataset.buka==="settingModal"){$("cfgPerangkat").value=S.cfg.perangkat||"";$("cfgUrl").value=S.cfg.url||"";}$(b.dataset.buka).classList.add("open");render();};});
+  $("btnSync").onclick=tarikData;
+  $("btnKirimHdr").onclick=kirimAntrean;
+  $("alertOk").onclick=()=>$("alertInfo").classList.remove("show");
+  document.querySelectorAll("[data-buka]").forEach((b)=>{b.onclick=()=>{$(b.dataset.buka).classList.add("open");render();};});
   document.querySelectorAll("[data-tutup]").forEach((b)=>{b.onclick=()=>$(b.dataset.tutup).classList.remove("open");});
-  $("btnSimpanCfg").onclick=()=>{S.cfg.perangkat=($("cfgPerangkat").value||"").trim();S.cfg.url=($("cfgUrl").value||"").trim();simpan();$("settingModal").classList.remove("open");$("statusText").textContent="Perangkat diset: "+(S.cfg.perangkat||"-");};
   $("btnProsesManual").onclick=()=>{const lines=$("manualText").value.split(/[\r\n,;]+/).map((x)=>SRFLogic.normalisasi(x)).filter(Boolean);if(!lines.length)return;lines.forEach((resi)=>prosesHasil(resi,SRFLogic.prosesRetur(resi,S),false));$("manualText").value="";$("manualModal").classList.remove("open");simpan();render();if(navigator.onLine)kirimAntrean();};
-  window.addEventListener("online",tarikData);render();tarikData();
+  if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js').catch(()=>{});}
+  window.addEventListener("online",tarikData);
+  render();
+  if(!S.cache.waktu && navigator.onLine) tarikData();
 })();
 </script>
 </body>

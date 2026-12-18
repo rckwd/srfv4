@@ -9,7 +9,7 @@
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" type="image/svg+xml" href="./icon.svg">
 <title>SRF V4 • Mode Darurat (SOS)</title>
-<script src="./native-scanner.js"></script>
+<script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;-webkit-tap-highlight-color:transparent}
 html,body{width:100%;height:100%;overflow:hidden;background:#0f172a}
@@ -75,7 +75,6 @@ button{font:inherit}
 .item-meta{font-size:10px;color:#64748b;margin-top:3px}
 .item-delete{flex-shrink:0;border:0;background:#fee2e2;color:#b91c1c;border-radius:7px;padding:7px 9px;font-size:10px;font-weight:900;cursor:pointer}
 .empty{text-align:center;color:#94a3b8;padding:24px 10px;font-size:12px;font-weight:700}
-@media(max-width:390px){.header-title{font-size:11.5px}.header-btn{padding:6px 6px;font-size:9px}.bottom-btn{font-size:9.5px;height:48px}}
 </style>
 </head>
 <body>
@@ -170,6 +169,7 @@ button{font:inherit}
 <script>
 const CFG = globalThis.SRF_SCAN_CONFIG || {};
 const KEY = "srf_scan_kirim_v46";
+const CACHE_KEY = "srf_shared_cache_v1";
 const SOS_KEY = "srf_v4_scansos_items_v1";
 const BATAL_KEY = "srf_pengiriman_canceled_v3";
 let robotEnabled = localStorage.getItem("srf_robot_voice") !== "off";
@@ -177,11 +177,13 @@ let html5QrCode = null, cameraRunning = false, flashOn = false, cameraTrack = nu
 
 function norm(v){ return (globalThis.SRFLogic ? SRFLogic.normalisasi(v) : String(v||"").trim().toUpperCase().replace(/[^A-Z0-9]/g,"")); }
 function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m])); }
+function loadShared(){ try{ const c=JSON.parse(localStorage.getItem(CACHE_KEY)||"null"); return c&&typeof c==="object"?c:null; }catch(e){ return null; } }
 function getS(){
   const base={cfg:{url:CFG.APP_URL||"",kunci:CFG.KUNCI_API||"",perangkat:CFG.DEFAULT_PERANGKAT||"HP-PACKING"},cache:{dicetak:[],batal:[]},antrean:[],riwayat:[]};
   try{
     const p=JSON.parse(localStorage.getItem(KEY)||"{}");
-    return Object.assign({},base,p,{cfg:Object.assign({},base.cfg,p.cfg||{}),cache:Object.assign({},base.cache,p.cache||{}),antrean:Array.isArray(p.antrean)?p.antrean:[],riwayat:Array.isArray(p.riwayat)?p.riwayat:[]});
+    const shared=loadShared();
+    return Object.assign({},base,p,{cfg:Object.assign({},base.cfg,p.cfg||{}),cache:Object.assign({},base.cache,p.cache||{},shared||{}),antrean:Array.isArray(p.antrean)?p.antrean:[],riwayat:Array.isArray(p.riwayat)?p.riwayat:[]});
   }catch(e){ return base; }
 }
 function saveS(s){ localStorage.setItem(KEY, JSON.stringify(s)); }
@@ -189,9 +191,7 @@ function getSos(){ try{ const a=JSON.parse(localStorage.getItem(SOS_KEY)||"[]");
 function saveSos(a){ localStorage.setItem(SOS_KEY, JSON.stringify(a)); }
 function getBatal(){
   const S=getS();
-  const pulled=(globalThis.SRFLogic && typeof SRFLogic.batalKirimAktif==="function")
-    ? SRFLogic.batalKirimAktif(S).filter(x=>SRFLogic.ekspedisiAktif(x,S))
-    : (S.cache.batal||[]);
+  const pulled=(S.cache.batal||[]).filter(x=>globalThis.SRFLogic?SRFLogic.ekspedisiAktif(x,S):true);
   let legacy=[];
   try{ const a=JSON.parse(localStorage.getItem(BATAL_KEY)||"[]"); if(Array.isArray(a)) legacy=a; }catch(e){}
   const map=new Map();
@@ -297,8 +297,6 @@ function hapusSemuaSos(){
   saveSos([]); renderAll(); showNotif("DAFTAR SOS DIHAPUS","success");
 }
 
-
-
 async function kirimAntreanManual(){
   const S=getS();
   if(sedangSync) return;
@@ -358,9 +356,7 @@ function updateFlashButton(){
   btn.className="header-btn "+(flashOn?"flash-on":"flash-off"); btn.innerText=flashOn?"FLASH ON":"FLASH";
 }
 async function toggleFlash(){
-  if(!cameraRunning) return;
-  if(window.SRFNative){ flashOn=!flashOn; try{ SRFNative.setTorch(flashOn); }catch(e){} updateFlashButton(); return; }
-  if(!cameraTrack) return;
+  if(!cameraRunning||!cameraTrack) return;
   try{
     const caps=cameraTrack.getCapabilities?cameraTrack.getCapabilities():{};
     if(!caps.torch) return showNotif("FLASH TIDAK DIDUKUNG","warning");
@@ -393,6 +389,7 @@ function renderAll(){
   document.getElementById("batalList").innerHTML=bf.length?bf.map(x=>`<div class="item item-not-found"><div class="item-main"><div class="item-resi">${esc(x.resi)}</div><div class="item-meta">${esc(x.sumber)} • ${esc(x.alasan||"BATAL")}</div></div></div>`).join(""):`<div class="empty">Tidak ada data batal aktif (-).</div>`;
   document.getElementById("antreanList").innerHTML=S.antrean.length?S.antrean.slice().reverse().map(x=>`<div class="item"><div class="item-main"><div class="item-resi">${esc(x.resi)}</div><div class="item-meta">${esc(x.jenis)} • menunggu KIRIM</div></div></div>`).join(""):`<div class="empty">Antrean kosong.</div>`;
 }
+if("serviceWorker" in navigator){ navigator.serviceWorker.register("./sw.js").catch(()=>{}); }
 updateRobotButton(); updateFlashButton(); renderAll();
 </script>
 </body>

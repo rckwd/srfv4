@@ -27,16 +27,17 @@ body.dark{
 html,body{margin:0;padding:0;width:100%;max-width:100vw;overflow-x:hidden;background:var(--bg);color:var(--text);font:13.5px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
 body{padding-bottom:calc(78px + env(safe-area-inset-bottom));min-height:100dvh;transition:background .2s,color .2s}
 header{background:var(--surface);border-bottom:1px solid var(--line);padding:calc(10px + env(safe-area-inset-top)) 14px 10px;position:sticky;top:0;z-index:20}
-.hdr-inner{max-width:560px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:10px}
-.brand-wrap{display:flex;align-items:center;gap:10px;min-width:0;flex:1;overflow:hidden}
-.logo-srf{height:38px;padding:0 10px;border-radius:11px;background:linear-gradient(145deg,var(--blue2),var(--blue));color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;letter-spacing:.5px;flex:none}
+.hdr-inner{max-width:560px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.brand-wrap{display:flex;align-items:center;gap:8px;min-width:0;flex:1;overflow:hidden}
+.logo-srf{height:36px;padding:0 9px;border-radius:10px;background:linear-gradient(145deg,var(--blue2),var(--blue));color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:900;letter-spacing:.5px;flex:none}
 .brand-meta{min-width:0;flex:1;overflow:hidden}
-.brand-title{font-size:17px;font-weight:900;line-height:1.1;white-space:nowrap}
-.brand-sub{font-size:10.5px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand-title{font-size:16px;font-weight:900;line-height:1.1;white-space:nowrap}
+.brand-sub{font-size:10px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sync-wrap{display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex:none}
-.hdr-btns{display:flex;align-items:center;gap:6px}
-.btn-gear{width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);display:grid;place-items:center;font-size:15px;cursor:pointer}
-.btn-sync{background:linear-gradient(180deg,var(--blue2),var(--blue));color:#fff;border:0;border-radius:10px;padding:8px 12px;font-weight:800;font-size:12px;display:inline-flex;align-items:center;gap:5px;cursor:pointer}
+.hdr-btns{display:flex;align-items:center;gap:5px}
+.btn-gear{width:32px;height:32px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--text);display:grid;place-items:center;font-size:14px;cursor:pointer}
+.btn-sync{background:linear-gradient(180deg,var(--blue2),var(--blue));color:#fff;border:0;border-radius:9px;padding:7px 10px;font-weight:800;font-size:11.5px;display:inline-flex;align-items:center;gap:4px;cursor:pointer;white-space:nowrap}
+.btn-pull{background:#0f766e;color:#fff;border:0;border-radius:9px;padding:7px 10px;font-weight:800;font-size:11.5px;display:inline-flex;align-items:center;gap:4px;cursor:pointer;white-space:nowrap}
 .online-tag{font-size:10px;font-weight:800;color:var(--green);display:inline-flex;align-items:center;gap:4px}
 .online-tag.offline{color:var(--red)}
 .dot{width:6px;height:6px;border-radius:50%;background:currentColor}
@@ -56,8 +57,6 @@ main{max-width:560px;margin:0 auto;padding:12px 14px}
 .ch-card.active .ch-check{display:grid}
 .ch-badge{width:34px;height:34px;border-radius:9px;margin:0 auto 4px;display:grid;place-items:center;overflow:hidden;background:transparent}
 .ch-badge img{width:100%;height:100%;object-fit:contain;display:block}
-.b-shopee{background:#ee4d2d}.b-tiktok{background:#111827}.b-lazada{background:#2563eb}
-body.dark .b-tiktok{background:#1e293b;border:1px solid #38bdf8}
 .ch-name{font-size:11px;font-weight:700;color:var(--muted)}.ch-card.active .ch-name{color:var(--text)}.ch-num{font-size:16px;font-weight:900;margin-top:2px}
 .st-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .st-card{background:var(--card);border:1.5px solid var(--line);border-radius:13px;padding:10px 6px;text-align:center;box-shadow:var(--shadow);cursor:pointer}
@@ -106,12 +105,13 @@ body.dark .b-tiktok{background:#1e293b;border:1px solid #38bdf8}
       <div class="logo-srf">SRF V4</div>
       <div class="brand-meta">
         <div class="brand-title">SRF V4</div>
-        <div class="brand-sub" id="subHdr">HP: - · URL belum diatur</div>
+        <div class="brand-sub" id="subHdr">HP: - · Upd -</div>
       </div>
     </div>
     <div class="sync-wrap">
       <div class="hdr-btns">
         <button class="btn-gear" onclick="openSyncConfig()" title="Pengaturan Nama HP & URL Exec">⚙</button>
+        <button class="btn-pull" id="btnPullHdr" onclick="manualSync(true)">↓ TARIK</button>
         <button class="btn-sync" id="btnSyncHdr" onclick="kirimAntreanOnly()">↑ KIRIM</button>
       </div>
       <span class="online-tag" id="connTag"><span class="dot"></span><span id="connTxt">Online</span></span>
@@ -178,8 +178,8 @@ body.dark .b-tiktok{background:#1e293b;border:1px solid #38bdf8}
     <div class="banner-left">
       <div class="banner-ico">📣</div>
       <div>
-        <b>Mode Darurat (sos.html)</b>
-        <small>Scan lokal saat offline · tembak ke Dicetak</small>
+        <b>Mode DARURAT</b>
+        <small>Scan lokal saat offline</small>
       </div>
     </div>
     <div class="banner-arr">›</div>
@@ -228,12 +228,11 @@ body.dark .b-tiktok{background:#1e293b;border:1px solid #38bdf8}
     <div class="row"><div><b>Getaran</b><small id="vibLbl">Aktif</small></div><label class="switch"><input id="vibToggle" type="checkbox" onchange="toggleVib(this.checked)"><span class="slider"></span></label></div>
   </div>
 
-  <div class="sec-head"><span>4. Marketplace yang Diizinkan Scan</span></div>
+  <div class="sec-head"><span>4. Filter Marketplace (Scan Kirim)</span></div>
   <div class="panel">
-    <div class="row"><div><small>Aktif = boleh di-scan. Nonaktif = ditolak oleh scanner (Scan Kirim).</small></div></div>
-    <div class="row"><div><b>Shopee</b><small id="gate-SHOPEE">Aktif · Boleh di-scan</small></div><label class="switch"><input id="mkt-SHOPEE" type="checkbox" onchange="toggleMarket('SHOPEE',this.checked)"><span class="slider"></span></label></div>
-    <div class="row"><div><b>TikTok</b><small id="gate-TIKTOK">Aktif · Boleh di-scan</small></div><label class="switch"><input id="mkt-TIKTOK" type="checkbox" onchange="toggleMarket('TIKTOK',this.checked)"><span class="slider"></span></label></div>
-    <div class="row"><div><b>Lazada</b><small id="gate-LAZADA">Aktif · Boleh di-scan</small></div><label class="switch"><input id="mkt-LAZADA" type="checkbox" onchange="toggleMarket('LAZADA',this.checked)"><span class="slider"></span></label></div>
+    <div class="row"><div><b>Shopee</b><small id="gate-SHOPEE">Aktif · Scan diterima</small></div><label class="switch"><input id="mkt-SHOPEE" type="checkbox" onchange="toggleMarket('SHOPEE',this.checked)"><span class="slider"></span></label></div>
+    <div class="row"><div><b>TikTok</b><small id="gate-TIKTOK">Aktif · Scan diterima</small></div><label class="switch"><input id="mkt-TIKTOK" type="checkbox" onchange="toggleMarket('TIKTOK',this.checked)"><span class="slider"></span></label></div>
+    <div class="row"><div><b>Lazada</b><small id="gate-LAZADA">Aktif · Scan diterima</small></div><label class="switch"><input id="mkt-LAZADA" type="checkbox" onchange="toggleMarket('LAZADA',this.checked)"><span class="slider"></span></label></div>
   </div>
 
   <div class="sec-head"><span>5. Sinkronisasi</span></div>
@@ -246,7 +245,7 @@ body.dark .b-tiktok{background:#1e293b;border:1px solid #38bdf8}
 
   <div class="sec-head"><span>6. Informasi Aplikasi</span></div>
   <div class="panel">
-    <div class="row"><div><b>Versi SRF V4</b><small>APK Android · Offline-First · Mode Darurat</small></div><span class="state-lbl">v4.3 APK</span></div>
+    <div class="row"><div><b>Versi SRF V4</b><small>PWA 1-Cache Bersama · Mode Darurat: sos.html</small></div><span class="state-lbl">v4.3 (1-Cache)</span></div>
   </div>
 </main>
 
@@ -291,7 +290,19 @@ body.dark .b-tiktok{background:#1e293b;border:1px solid #38bdf8}
 <script src="./logic.js"></script>
 <script>
 const KEY = 'srf_scan_kirim_v46';
+const CACHE_KEY = 'srf_shared_cache_v1';
 const CFG = globalThis.SRF_SCAN_CONFIG || {};
+
+function loadSharedCache(){
+  try{
+    const c = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
+    if(c && typeof c === 'object') return c;
+  }catch(e){}
+  return null;
+}
+function saveSharedCache(cache){
+  try{ localStorage.setItem(CACHE_KEY, JSON.stringify(cache)); }catch(e){}
+}
 
 function loadState(){
   const base = {
@@ -315,7 +326,8 @@ function loadState(){
     const out = Object.assign({}, base, p);
     out.cfg = Object.assign({}, base.cfg, p.cfg || {});
     out.cfg.markets = Object.assign({ SHOPEE:true, TIKTOK:true, LAZADA:true }, out.cfg.markets || {});
-    out.cache = Object.assign({}, base.cache, p.cache || {});
+    const shared = loadSharedCache();
+    out.cache = Object.assign({}, base.cache, p.cache || {}, shared || {});
     if(!Array.isArray(out.antrean)) out.antrean = [];
     if(!Array.isArray(out.riwayat)) out.riwayat = [];
     return out;
@@ -327,9 +339,16 @@ let activeChannel = 'ALL';
 let currentPopupStatus = null;
 let syncing = false;
 
-function saveState(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+function saveState(){
+  try{
+    localStorage.setItem(KEY, JSON.stringify(S));
+    if(S.cache && S.cache.waktu) saveSharedCache(S.cache);
+  }catch(e){}
+}
 function toast(msg){ const el=document.getElementById('toast'); el.textContent=msg; el.style.display='block'; clearTimeout(toast._t); toast._t=setTimeout(()=>el.style.display='none',2200); }
-function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+function esc(s){
+  return String(s==null?'':s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[m]));
+}
 function norm(v){ return (globalThis.SRFLogic ? SRFLogic.normalisasi(v) : String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'')); }
 function shortUrl(u){ if(!u) return 'URL belum diatur'; try{ return new URL(u).hostname; }catch(e){ return u.slice(0,22)+'…'; } }
 
@@ -435,7 +454,7 @@ function setTheme(t){ S.cfg.theme=t; saveState(); applyTheme(); }
 function toggleSound(v){ S.cfg.sound=!!v; saveState(); renderSettings(); }
 function updateTone(k,v){ S.cfg[k]=v; saveState(); window.SRF_CONFIG.playScanTone(k==='toneDuplicate'?'dup':'ok'); }
 function toggleVib(v){ S.cfg.vibrate=!!v; saveState(); renderSettings(); if(v && navigator.vibrate) navigator.vibrate(40); }
-function toggleMarket(ch,on){ S.cfg.markets[ch]=!!on; if(!on && activeChannel===ch) activeChannel='ALL'; saveState(); renderAll(); toast(on?`${ch} aktif — boleh di-scan`:`${ch} nonaktif — scan ditolak`); }
+function toggleMarket(ch,on){ S.cfg.markets[ch]=!!on; if(!on && activeChannel===ch) activeChannel='ALL'; saveState(); renderAll(); toast(on?`${ch} aktif (scan diterima)`:`${ch} nonaktif (scan ditolak)`); }
 
 function switchTab(id,btn){ document.querySelectorAll('.page').forEach(p=>p.classList.remove('active')); document.getElementById(id).classList.add('active'); document.querySelectorAll('.nav-btn').forEach(n=>n.classList.remove('active')); if(btn) btn.classList.add('active'); window.scrollTo(0,0); }
 function openPage(url){ location.href=url; }
@@ -451,7 +470,7 @@ function renderSettings(){
   ['SHOPEE','TIKTOK','LAZADA'].forEach(c=>{
     const on=!!S.cfg.markets[c];
     document.getElementById('mkt-'+c).checked=on;
-    document.getElementById('gate-'+c).textContent=on?'Aktif · Boleh di-scan':'Nonaktif · Ditolak scanner';
+    document.getElementById('gate-'+c).textContent=on?'Aktif · Scan diterima':'Nonaktif · Scan ditolak';
   });
   document.getElementById('setQueueTxt').textContent=`${(S.antrean||[]).length} resi`;
   const hp=S.cfg.perangkat||'-', u=shortUrl(S.cfg.url);
@@ -538,8 +557,8 @@ async function manualSync(pullOnly){
   if(!url.includes('/exec')) return toast('Atur URL /exec dulu di ⚙');
   if(!navigator.onLine) return toast('Sedang offline');
   syncing = true;
-  const btn = document.getElementById('btnSyncHdr');
-  btn.textContent = '…';
+  const btnPull = document.getElementById('btnPullHdr');
+  if(btnPull) btnPull.textContent = '…';
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 12000);
   try{
@@ -564,6 +583,7 @@ async function manualSync(pullOnly){
         terkirim: j2.terkirim||[], selesai: j2.selesai||[], paket: j2.paket||[],
         waktu: Date.now()
       });
+      saveSharedCache(S.cache);
       saveState(); renderAll();
       toast('Tarik data berhasil');
     }else{
@@ -574,15 +594,16 @@ async function manualSync(pullOnly){
     toast(isTimeout ? 'Gagal sync: timeout (>12d)' : 'Gagal sync: ' + ((e&&e.message)||'jaringan/CORS'));
   }finally{
     clearTimeout(timer);
-    syncing=false; btn.textContent='↑ KIRIM';
+    syncing=false;
+    if(btnPull) btnPull.textContent='↓ TARIK';
   }
 }
 
 function updateConn(){ const on=navigator.onLine; document.getElementById('connTag').classList.toggle('offline',!on); document.getElementById('connTxt').textContent=on?'Online':'Offline'; document.getElementById('setConnTxt').textContent=on?'Online':'Offline'; }
 window.addEventListener('online',updateConn); window.addEventListener('offline',updateConn);
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{ if(S.cfg.theme==='system') applyTheme(); });
+if('serviceWorker' in navigator){ navigator.serviceWorker.register('./sw.js').catch(()=>{}); }
 updateConn(); renderAll();
-if(!String(S.cfg.url||'').trim()) setTimeout(()=>{ openSyncConfig(); toast('Isi URL Web App (/exec) dulu'); },400);
 if(navigator.onLine && String(S.cfg.url||'').includes('/exec')) manualSync(true);
 </script>
 </body>

@@ -110,50 +110,6 @@
     );
   }
 
-
-  // ===== Preferensi bersama (dibaca dari pengaturan di Home > Setting) =====
-  const KEY_PREF = "srf_scan_kirim_v46";
-  function prefs() {
-    let c = {};
-    try { c = (JSON.parse(localStorage.getItem(KEY_PREF) || "{}").cfg) || {}; } catch (e) {}
-    return {
-      sound: c.sound !== false,
-      vibrate: c.vibrate !== false,
-      toneSuccess: c.toneSuccess || "beep",
-      toneDuplicate: c.toneDuplicate || "alert",
-      markets: Object.assign({ SHOPEE: true, TIKTOK: true, LAZADA: true }, c.markets || {})
-    };
-  }
-  const NADA = {
-    ok: { beep: [[940, 0.11]], chime: [[880, 0.11], [1180, 0.11]], soft: [[660, 0.09]] },
-    dup: { alert: [[520, 0.16]], buzz: [[320, 0.12], [320, 0.12]], triple: [[480, 0.1], [480, 0.1], [480, 0.1]] }
-  };
-  function nada(jenis) {
-    const p = prefs();
-    if (jenis === "ok") return NADA.ok[p.toneSuccess] || NADA.ok.beep;
-    if (jenis === "dup") return NADA.dup[p.toneDuplicate] || NADA.dup.alert;
-    if (jenis === "tolak") return [[260, 0.25], [200, 0.25], [150, 0.35]];
-    return [[700, 0.12], [700, 0.12]];
-  }
-
-  // ===== Marketplace yang diizinkan scan (aktif = boleh, nonaktif = ditolak) =====
-  function platformDari(item) {
-    const pf = String((item && (item.platform || item.ch)) || "").toUpperCase();
-    const eks = String((item && (item.ekspedisi || item.kurir)) || "").toUpperCase();
-    const resi = normalisasi(item && item.resi);
-    if (pf.includes("TIKTOK") || eks.includes("TIKTOK")) return "TIKTOK";
-    if (pf.includes("LAZADA") || pf.includes("LZD") || eks.includes("LEX")) return "LAZADA";
-    if (pf.includes("SHOPEE") || eks.includes("SPX") || eks.includes("SHOPEE") || resi.startsWith("SPX")) return "SHOPEE";
-    return "LAINNYA";
-  }
-  const LABEL_PF = { SHOPEE: "Shopee", TIKTOK: "TikTok", LAZADA: "Lazada" };
-  function platformDiizinkan(item, S) {
-    const pf = platformDari(item);
-    const m = Object.assign({ SHOPEE: true, TIKTOK: true, LAZADA: true }, (S && S.cfg && S.cfg.markets) || prefs().markets);
-    if (!Object.prototype.hasOwnProperty.call(m, pf)) return true;
-    return Boolean(m[pf]);
-  }
-
   function prosesKirim(resiRaw, S) {
     const resi = normalisasi(resiRaw);
     if (!valid(resi)) {
@@ -163,18 +119,6 @@
     const batalMap = petaResi(S && S.cache && S.cache.batal);
     const dicetakMap = petaResi(S && S.cache && S.cache.dicetak);
     const keluarMap = petaResi(S && S.cache && S.cache.keluarHariIni);
-
-    const kandidatPf = batalMap.get(resi) || dicetakMap.get(resi) || keluarMap.get(resi) || null;
-    if (kandidatPf && !platformDiizinkan(kandidatPf, S)) {
-      const lbl = LABEL_PF[platformDari(kandidatPf)] || "Marketplace";
-      return {
-        tipe: "ditolak",
-        catat: false,
-        info: kandidatPf,
-        pesan: `${lbl.toUpperCase()} NONAKTIF — SCAN DITOLAK`,
-        ucapan: `Marketplace ${lbl} dinonaktifkan. Scan ditolak`
-      };
-    }
 
     const b = batalMap.get(resi);
     if (b) {
@@ -376,10 +320,6 @@
     valid,
     deteksiEkspedisi,
     ekspedisiAktif,
-    prefs,
-    nada,
-    platformDari,
-    platformDiizinkan,
     fonetikTeks,
     prosesKirim,
     prosesRetur,

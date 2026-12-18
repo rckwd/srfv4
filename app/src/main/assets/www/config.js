@@ -1,5 +1,4 @@
 // Konfigurasi endpoint Web App Google Apps Script SRF V4
-// Dikosongkan: URL Web App (/exec) diisi langsung di dalam aplikasi (Setting > Sinkronisasi > Atur)
 const APP_URL = "";
 const DEFAULT_PERANGKAT = "HP-PACKING";
 const KUNCI_API = "";
