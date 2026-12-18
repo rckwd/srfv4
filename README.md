@@ -17,3 +17,4 @@ Setting > "Marketplace yang Diizinkan Scan": Shopee / TikTok / Lazada aktif = bo
 nonaktif = scan ditolak oleh scanner Scan Kirim.
 "# srfv4" 
 "# srfv4" 
+"# srfv4" 
