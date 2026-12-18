@@ -15,3 +15,4 @@ Buka aplikasi, isi **URL Web App (/exec)** dan nama perangkat di dialog yang mun
 ## Setting marketplace
 Setting > "Marketplace yang Diizinkan Scan": Shopee / TikTok / Lazada aktif = boleh di-scan,
 nonaktif = scan ditolak oleh scanner Scan Kirim.
+"# srfv4" 
