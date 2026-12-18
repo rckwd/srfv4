@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0f172a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/svg+xml" href="./icon.svg">
+<title>SRF V4 • Mode Darurat (SOS)</title>
+<script src="./native-scanner.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100%;overflow:hidden;background:#0f172a}
+body{display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+button{font:inherit}
+.header{height:52px;flex-shrink:0;background:#1e293b;color:#fff;display:flex;align-items:center;justify-content:space-between;gap:5px;padding:0 8px;z-index:100;border-bottom:1px solid #334155}
+.header-left{display:flex;align-items:center;gap:6px;min-width:0}
+.nav-btn{border:0;background:#334155;color:#fff;border-radius:7px;padding:7px 8px;font-size:10px;font-weight:900;text-decoration:none;white-space:nowrap}
+.header-title{font-size:13px;font-weight:900;white-space:nowrap;color:#fca5a5}
+.header-actions{display:flex;gap:4px;align-items:center}
+.header-btn{border:0;color:#fff;padding:7px 8px;border-radius:7px;font-size:9.5px;font-weight:900;cursor:pointer;touch-action:manipulation;white-space:nowrap}
+.header-btn:disabled{opacity:.5;cursor:not-allowed}
+.camera-on{background:#16a34a}.camera-off{background:#dc2626}
+.flash-on{background:#f59e0b}.flash-off{background:#475569}
+.kirim-btn{background:#2563eb}
+.stats{height:48px;flex-shrink:0;background:#334155;color:#fff;display:flex;justify-content:space-around;align-items:center;text-align:center}
+.stat{font-size:10px;color:#cbd5e1}
+.stat strong{display:block;color:#38bdf8;font-size:15px;margin-top:1px}
+.stat.warn strong{color:#fbbf24}
+.stat.bad strong{color:#f87171}
+.scanner{position:relative;flex:1;min-height:0;background:#000;overflow:hidden}
+#reader{position:absolute;inset:0;width:100%!important;height:100%!important;border:0!important;background:#000}
+#reader video{width:100%!important;height:100%!important;object-fit:cover!important}
+#reader img,#reader__dashboard{display:none!important}
+#reader__scan_region{width:100%!important;height:100%!important}
+.detect-flash{position:absolute;inset:0;z-index:30;border:6px solid #22c55e;background:rgba(34,197,94,.25);opacity:0;pointer-events:none;transition:opacity .25s}
+.detect-flash.show{opacity:1;transition:none}
+.camera-off-overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:5;background:#000;color:#64748b;font-size:14px;font-weight:800;pointer-events:none}
+.status-box{position:absolute;top:12px;left:12px;right:12px;z-index:20;background:rgba(15,23,42,.88);backdrop-filter:blur(8px);border-radius:10px;padding:10px 12px;display:flex;align-items:center;gap:9px;color:#fff;pointer-events:none}
+.lamp{width:13px;height:13px;min-width:13px;border-radius:50%;background:#facc15;box-shadow:0 0 10px currentColor}
+.status-text{font-size:13px;font-weight:800;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.notif{position:absolute;top:68px;left:50%;transform:translateX(-50%);z-index:80;padding:10px 18px;border-radius:25px;font-size:13px;font-weight:900;display:none;white-space:nowrap;box-shadow:0 5px 15px rgba(0,0,0,.35)}
+.notif.success{background:#16a34a;color:#fff}.notif.warning{background:#f59e0b;color:#fff}.notif.error{background:#dc2626;color:#fff}
+.bottom-actions{position:absolute;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:40;display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+.bottom-btn{height:50px;border:0;border-radius:12px;color:#fff;background:rgba(30,41,59,.94);font-size:10.5px;font-weight:900;box-shadow:0 5px 14px rgba(0,0,0,.45);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:3px;line-height:1.1;text-align:center}
+.bottom-btn.tembak{background:#2563eb}
+.bottom-btn.queue{background:#475569}
+.bottom-btn.canceled{background:#b91c1c}
+.bottom-btn.history{background:#0f766e}
+.count{display:inline-flex;min-width:19px;height:19px;padding:0 5px;align-items:center;justify-content:center;border-radius:10px;background:#dc2626;color:#fff;font-size:10px}
+.modal{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.68);display:none;align-items:flex-end;justify-content:center}
+.modal.open{display:flex}
+.sheet{width:100%;max-width:560px;max-height:84vh;background:#f8fafc;border-radius:18px 18px 0 0;overflow:hidden;display:flex;flex-direction:column}
+.sheet-head{flex-shrink:0;background:#1e293b;color:#fff;padding:13px 15px;display:flex;align-items:center;justify-content:space-between}
+.sheet-title{font-size:13.5px;font-weight:900}
+.sheet-close{border:0;background:#475569;color:#fff;border-radius:8px;padding:6px 10px;font-weight:900;cursor:pointer}
+.sheet-body{padding:12px;overflow:auto;-webkit-overflow-scrolling:touch;color:#0f172a}
+.toolbar{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.tool-btn{border:0;border-radius:8px;padding:8px 10px;font-size:11px;font-weight:900;background:#e2e8f0;color:#0f172a;cursor:pointer}
+.tool-btn.pri{background:#2563eb;color:#fff}
+.tool-btn.warn{background:#fef3c7;color:#92400e}
+.tool-btn.danger{background:#dc2626;color:#fff}
+.form-row{display:flex;gap:6px;margin-bottom:10px}
+.form-row input{flex:1;height:40px;border:1px solid #cbd5e1;border-radius:8px;padding:0 10px;text-transform:uppercase;outline:none;font-size:13px;font-weight:700}
+.form-row button{border:0;border-radius:8px;padding:0 13px;background:#2563eb;color:#fff;font-size:11px;font-weight:900;cursor:pointer}
+.search{width:100%;height:38px;border:1px solid #cbd5e1;border-radius:9px;padding:0 11px;margin-bottom:10px;outline:none}
+.list{display:flex;flex-direction:column;gap:7px}
+.item{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:10px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.item.not-found{background:#fef2f2;border-color:#fca5a5;border-left:4px solid #dc2626}
+.item-main{min-width:0}
+.item-resi{font-size:13px;font-weight:900;color:#0f172a;word-break:break-all}
+.item.not-found .item-resi{color:#b91c1c}
+.item-meta{font-size:10px;color:#64748b;margin-top:3px}
+.item-delete{flex-shrink:0;border:0;background:#fee2e2;color:#b91c1c;border-radius:7px;padding:7px 9px;font-size:10px;font-weight:900;cursor:pointer}
+.empty{text-align:center;color:#94a3b8;padding:24px 10px;font-size:12px;font-weight:700}
+@media(max-width:390px){.header-title{font-size:11.5px}.header-btn{padding:6px 6px;font-size:9px}.bottom-btn{font-size:9.5px;height:48px}}
+</style>
+</head>
+<body>
+<header class="header">
+  <div class="header-left">
+    <a href="./index.html" class="nav-btn">MENU</a>
+    <div class="header-title">SRF • SOS</div>
+  </div>
+  <div class="header-actions">
+    <button id="cameraToggle" class="header-btn camera-off" onclick="toggleCamera()">KAMERA OFF</button>
+    <button id="flashToggle" class="header-btn flash-off" onclick="toggleFlash()" disabled>FLASH</button>
+    <button id="robotToggle" class="header-btn camera-on" onclick="toggleRobotVoice()">ROBOT ON</button>
+    <button id="kirimBtn" class="header-btn kirim-btn" onclick="kirimAntreanManual()">KIRIM</button>
+  </div>
+</header>
+
+<div class="stats">
+  <div class="stat">Dicetak<strong id="statDicetak">0</strong></div>
+  <div class="stat warn">SOS Lokal<strong id="statSos">0</strong></div>
+  <div class="stat bad">Antrean<strong id="statAntrean">0</strong></div>
+</div>
+
+<div class="scanner">
+  <div id="reader"></div>
+  <div id="detectFlash" class="detect-flash"></div>
+  <div id="cameraOverlay" class="camera-off-overlay">KAMERA OFF • MODE DARURAT</div>
+  <div class="status-box">
+    <div id="lamp" class="lamp"></div>
+    <div id="statusText" class="status-text">Kamera mati, scanner SOS siap</div>
+  </div>
+  <div id="notif" class="notif"></div>
+  <div class="bottom-actions">
+    <button class="bottom-btn tembak" onclick="tembakKeDicetak()">TEMBAK</button>
+    <button class="bottom-btn queue" onclick="openModal('sosModal')">SOS <span id="sosBtnCount" class="count">0</span></button>
+    <button class="bottom-btn canceled" onclick="openModal('batalModal')">BATAL <span id="batalBtnCount" class="count">0</span></button>
+    <button class="bottom-btn history" onclick="openModal('antreanModal')">ANTREAN</button>
+  </div>
+</div>
+
+<div id="sosModal" class="modal" onclick="closeModalOutside(event,'sosModal')">
+  <div class="sheet">
+    <div class="sheet-head">
+      <div class="sheet-title">DAFTAR SCAN DARURAT (<span id="sosModalCount">0</span>)</div>
+      <button class="sheet-close" onclick="closeModal('sosModal')">TUTUP</button>
+    </div>
+    <div class="sheet-body">
+      <div class="form-row">
+        <input id="manualSosInput" type="text" placeholder="Ketik / tempel resi lalu Enter..." autocomplete="off" onkeydown="if(event.key==='Enter')simpanResiSos(this.value,true)">
+        <button onclick="simpanResiSos(document.getElementById('manualSosInput').value,true)">TAMBAH</button>
+      </div>
+      <div class="toolbar">
+        <button class="tool-btn pri" onclick="tembakKeDicetak()">TEMBAK KE DICETAK</button>
+        <button class="tool-btn warn" onclick="salinTidakDitemukan()">SALIN MERAH</button>
+        <button class="tool-btn danger" onclick="hapusSemuaSos()">HAPUS SEMUA</button>
+      </div>
+      <input id="sosSearch" class="search" type="search" placeholder="Cari resi darurat..." oninput="renderSos()">
+      <div id="sosList" class="list"></div>
+    </div>
+  </div>
+</div>
+
+<div id="batalModal" class="modal" onclick="closeModalOutside(event,'batalModal')">
+  <div class="sheet">
+    <div class="sheet-head">
+      <div class="sheet-title">BATAL DARI SCAN KIRIM (<span id="batalModalCount">0</span>)</div>
+      <button class="sheet-close" onclick="closeModal('batalModal')">TUTUP</button>
+    </div>
+    <div class="sheet-body">
+      <input id="batalSearch" class="search" type="search" placeholder="Cari resi batal..." oninput="renderAll()">
+      <div id="batalList" class="list"></div>
+    </div>
+  </div>
+</div>
+
+<div id="antreanModal" class="modal" onclick="closeModalOutside(event,'antreanModal')">
+  <div class="sheet">
+    <div class="sheet-head">
+      <div class="sheet-title">ANTREAN KELUAR (<span id="antreanModalCount">0</span>)</div>
+      <button class="sheet-close" onclick="closeModal('antreanModal')">TUTUP</button>
+    </div>
+    <div class="sheet-body">
+      <div class="toolbar">
+        <button class="tool-btn pri" onclick="kirimAntreanManual()">KIRIM KE SHEET</button>
+      </div>
+      <div id="antreanList" class="list"></div>
+    </div>
+  </div>
+</div>
+
+<script src="./config.js"></script>
+<script src="./logic.js"></script>
+<script>
+const CFG = globalThis.SRF_SCAN_CONFIG || {};
+const KEY = "srf_scan_kirim_v46";
+const SOS_KEY = "srf_v4_scansos_items_v1";
+const BATAL_KEY = "srf_pengiriman_canceled_v3";
+let robotEnabled = localStorage.getItem("srf_robot_voice") !== "off";
+let html5QrCode = null, cameraRunning = false, flashOn = false, cameraTrack = null, processing = false, sedangSync = false;
+
+function norm(v){ return (globalThis.SRFLogic ? SRFLogic.normalisasi(v) : String(v||"").trim().toUpperCase().replace(/[^A-Z0-9]/g,"")); }
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m])); }
+function getS(){
+  const base={cfg:{url:CFG.APP_URL||"",kunci:CFG.KUNCI_API||"",perangkat:CFG.DEFAULT_PERANGKAT||"HP-PACKING"},cache:{dicetak:[],batal:[]},antrean:[],riwayat:[]};
+  try{
+    const p=JSON.parse(localStorage.getItem(KEY)||"{}");
+    return Object.assign({},base,p,{cfg:Object.assign({},base.cfg,p.cfg||{}),cache:Object.assign({},base.cache,p.cache||{}),antrean:Array.isArray(p.antrean)?p.antrean:[],riwayat:Array.isArray(p.riwayat)?p.riwayat:[]});
+  }catch(e){ return base; }
+}
+function saveS(s){ localStorage.setItem(KEY, JSON.stringify(s)); }
+function getSos(){ try{ const a=JSON.parse(localStorage.getItem(SOS_KEY)||"[]"); return Array.isArray(a)?a:[]; }catch(e){ return []; } }
+function saveSos(a){ localStorage.setItem(SOS_KEY, JSON.stringify(a)); }
+function getBatal(){
+  const S=getS();
+  const pulled=(globalThis.SRFLogic && typeof SRFLogic.batalKirimAktif==="function")
+    ? SRFLogic.batalKirimAktif(S).filter(x=>SRFLogic.ekspedisiAktif(x,S))
+    : (S.cache.batal||[]);
+  let legacy=[];
+  try{ const a=JSON.parse(localStorage.getItem(BATAL_KEY)||"[]"); if(Array.isArray(a)) legacy=a; }catch(e){}
+  const map=new Map();
+  pulled.forEach(x=>{ const r=norm(x.resi); if(r) map.set(r,{resi:r,alasan:x.alasan||"BATAL (-)",sumber:"SHEET"}); });
+  legacy.forEach(r=>{ const k=norm(r); if(k && !map.has(k)) map.set(k,{resi:k,alasan:"BATAL LOKAL",sumber:"LOKAL"}); });
+  return Array.from(map.values());
+}
+
+function setStatus(type,text){
+  document.getElementById("statusText").innerText=text;
+  const c=type==="green"?"#22c55e":type==="red"?"#ef4444":"#facc15";
+  const l=document.getElementById("lamp"); l.style.background=c; l.style.color=c;
+}
+function showNotif(text,type="success"){
+  const el=document.getElementById("notif"); el.innerText=text; el.className="notif "+type; el.style.display="block";
+  clearTimeout(window._nt); window._nt=setTimeout(()=>{el.style.display="none";},2200);
+}
+function beep(freq=3200,dur=.08){
+  try{ const ctx=new (window.AudioContext||window.webkitAudioContext)(),o=ctx.createOscillator(); o.frequency.value=freq; o.connect(ctx.destination); o.start(); o.stop(ctx.currentTime+dur); }catch(e){}
+}
+function speak(text){
+  if(!robotEnabled||!("speechSynthesis" in window)||!text) return;
+  try{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(text); u.lang="id-ID"; u.rate=1.15; speechSynthesis.speak(u); }catch(e){}
+}
+function detectFeedback(){
+  const el=document.getElementById("detectFlash"); if(el){ el.classList.add("show"); setTimeout(()=>el.classList.remove("show"),120); }
+  if(navigator.vibrate) navigator.vibrate(60);
+}
+function getEkspedisi(r){ if(r.startsWith("SPX")) return "SPX"; if(r.startsWith("J")) return "J&T"; return "LAINNYA"; }
+
+function updateRobotButton(){
+  const btn=document.getElementById("robotToggle");
+  btn.className="header-btn "+(robotEnabled?"camera-on":"camera-off");
+  btn.innerText=robotEnabled?"ROBOT ON":"ROBOT OFF";
+}
+function toggleRobotVoice(){
+  robotEnabled=!robotEnabled; localStorage.setItem("srf_robot_voice",robotEnabled?"on":"off");
+  if(!robotEnabled&&"speechSynthesis" in window) speechSynthesis.cancel();
+  updateRobotButton(); showNotif(robotEnabled?"ROBOT ON":"ROBOT OFF",robotEnabled?"success":"warning");
+}
+
+function simpanResiSos(raw, clearInp=false){
+  const code=norm(raw);
+  if(!code) return showNotif("RESI KOSONG","warning");
+  if(clearInp){ document.getElementById("manualSosInput").value=""; document.getElementById("manualSosInput").focus(); }
+  const batalList=getBatal();
+  if(batalList.some(x=>norm(x.resi)===code)){
+    beep(220,.4); setStatus("red","BATAL • "+code); showNotif("PAKET DIBATALKAN","error"); speak("Paket dibatalkan"); return;
+  }
+  const sos=getSos();
+  if(sos.some(x=>norm(x.resi)===code)){
+    beep(350,.1); setStatus("red","DUPLIKAT SOS • "+code); showNotif("SUDAH ADA DI SOS","warning"); speak("Resi sudah ada"); return;
+  }
+  const exp=getEkspedisi(code);
+  sos.unshift({resi:code, ekspedisi:exp, notFound:false, jam:new Date().toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit",second:"2-digit"})});
+  saveSos(sos); beep(3200,.08); setStatus("green",exp+" • "+code+" (SOS)"); showNotif("TERSIMPAN DI SOS","success");
+  speak(exp==="SPX"?"S P X":exp==="J&T"?"J en T":"Tersimpan");
+  renderAll();
+}
+
+function tembakKeDicetak(){
+  const sos=getSos(); if(!sos.length) return showNotif("DAFTAR SOS KOSONG","warning");
+  const S=getS(), dicetak=S.cache.dicetak||[];
+  let cocok=0, miss=0; const sisa=[];
+  sos.forEach(item=>{
+    const found=dicetak.find(d=>norm(d.resi)===norm(item.resi));
+    if(found){
+      const now=new Date().toISOString();
+      if(!S.antrean.some(a=>norm(a.resi)===norm(item.resi)&&a.jenis==="KELUAR")){
+        S.antrean.push({id:Date.now()+"-"+Math.random().toString(36).slice(2,6), resi:norm(item.resi), jenis:"KELUAR", waktu:now});
+        S.riwayat.push({resi:norm(item.resi), jenis:"KELUAR", waktu:now, tipe:"ok", qty:Number(found.qty)||1});
+      }
+      cocok++;
+    } else { sisa.push({...item, notFound:true}); miss++; }
+  });
+  saveS(S); saveSos(sisa); renderAll();
+  setStatus(miss?"yellow":"green",`Tembak selesai • ${cocok} masuk · ${miss} tidak ditemukan`);
+  showNotif(`${cocok} MASUK • ${miss} MERAH`,miss?"warning":"success");
+}
+
+function copyFallback(text){
+  const ta=document.createElement("textarea"); ta.value=text; ta.style.position="fixed"; ta.style.opacity="0";
+  document.body.appendChild(ta); ta.focus(); ta.select();
+  try{ document.execCommand("copy"); }catch(e){}
+  document.body.removeChild(ta);
+}
+function salinTidakDitemukan(){
+  const list=getSos().filter(x=>x.notFound).map(x=>x.resi);
+  if(!list.length) return showNotif("TIDAK ADA RESI MERAH","warning");
+  const txt=list.join("\n");
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).catch(()=>copyFallback(txt));
+  } else copyFallback(txt);
+  showNotif(`${list.length} RESI DISALIN`,"success");
+}
+
+function hapusSatuSos(r){
+  saveSos(getSos().filter(x=>norm(x.resi)!==norm(r))); renderAll();
+}
+function hapusSemuaSos(){
+  if(!getSos().length) return;
+  if(!confirm("Hapus SEMUA daftar scan darurat?")) return;
+  saveSos([]); renderAll(); showNotif("DAFTAR SOS DIHAPUS","success");
+}
+
+
+
+async function kirimAntreanManual(){
+  const S=getS();
+  if(sedangSync) return;
+  if(!S.antrean.length) return showNotif("ANTREAN KOSONG","warning");
+  if(!navigator.onLine) return showNotif("SEDANG OFFLINE","error");
+  const url=String(S.cfg.url||"").trim();
+  if(!url.includes("/exec")) return showNotif("URL /exec BELUM DIATUR","error");
+  sedangSync=true; document.getElementById("kirimBtn").innerText="...";
+  try{
+    const batch=S.antrean.slice(0,200);
+    const r=await fetch(url,{method:"POST",mode:"cors",redirect:"follow",headers:{"Content-Type":"text/plain;charset=UTF-8"},
+      body:JSON.stringify({kunci:S.cfg.kunci||"",aksi:"scan",items:batch.map(x=>({resi:x.resi,jenis:x.jenis,waktu:x.waktu,perangkat:S.cfg.perangkat||"HP-PACKING"}))})});
+    const j=await r.json();
+    if(r.ok&&j&&j.status!=="error"){
+      const ids=new Set(batch.map(x=>x.id));
+      S.antrean=S.antrean.filter(x=>!ids.has(x.id));
+      saveS(S); renderAll(); showNotif(`TERKIRIM ${batch.length}`,"success"); setStatus("green",`Terkirim ${batch.length} resi`);
+    } else showNotif("GAGAL KIRIM","error");
+  }catch(e){ showNotif("GAGAL KIRIM","error"); }
+  finally{ sedangSync=false; document.getElementById("kirimBtn").innerText="KIRIM"; }
+}
+
+async function toggleCamera(){ if(cameraRunning) await stopCamera(); else await startCamera(); }
+async function startCamera(){
+  if(cameraRunning) return;
+  const btn=document.getElementById("cameraToggle"), ov=document.getElementById("cameraOverlay");
+  setStatus("yellow","Menyalakan kamera..."); btn.disabled=true;
+  try{
+    if(!html5QrCode) html5QrCode=new Html5Qrcode("reader");
+    await html5QrCode.start({facingMode:"environment"},{fps:30,qrbox:{width:300,height:180},aspectRatio:1.777778},
+      decoded=>{
+        if(processing) return;
+        processing=true; detectFeedback(); simpanResiSos(decoded,false);
+        setTimeout(()=>{processing=false;},1200);
+      },()=>{});
+    cameraRunning=true;
+    try{ const v=document.querySelector("#reader video"); if(v&&v.srcObject) cameraTrack=v.srcObject.getVideoTracks()[0]||null; }catch(e){}
+    flashOn=false; updateFlashButton();
+    btn.disabled=false; btn.className="header-btn camera-on"; btn.innerText="KAMERA ON";
+    ov.style.display="none"; setStatus("green","Kamera aktif • siap scan SOS");
+  }catch(e){
+    cameraRunning=false; btn.disabled=false; btn.className="header-btn camera-off"; btn.innerText="KAMERA OFF";
+    ov.style.display="flex"; setStatus("red","Kamera gagal dibuka"); showNotif("IZINKAN KAMERA","error");
+  }
+}
+async function stopCamera(){
+  if(!cameraRunning) return;
+  cameraRunning=false;
+  try{ if(cameraTrack) await cameraTrack.applyConstraints({advanced:[{torch:false}]}); }catch(e){}
+  flashOn=false; cameraTrack=null; updateFlashButton();
+  try{ if(html5QrCode) await html5QrCode.stop(); }catch(e){}
+  const btn=document.getElementById("cameraToggle"); btn.className="header-btn camera-off"; btn.innerText="KAMERA OFF";
+  document.getElementById("cameraOverlay").style.display="flex"; setStatus("yellow","Kamera dimatikan");
+}
+function updateFlashButton(){
+  const btn=document.getElementById("flashToggle"); btn.disabled=!cameraRunning;
+  btn.className="header-btn "+(flashOn?"flash-on":"flash-off"); btn.innerText=flashOn?"FLASH ON":"FLASH";
+}
+async function toggleFlash(){
+  if(!cameraRunning) return;
+  if(window.SRFNative){ flashOn=!flashOn; try{ SRFNative.setTorch(flashOn); }catch(e){} updateFlashButton(); return; }
+  if(!cameraTrack) return;
+  try{
+    const caps=cameraTrack.getCapabilities?cameraTrack.getCapabilities():{};
+    if(!caps.torch) return showNotif("FLASH TIDAK DIDUKUNG","warning");
+    flashOn=!flashOn; await cameraTrack.applyConstraints({advanced:[{torch:flashOn}]}); updateFlashButton();
+  }catch(e){ flashOn=false; updateFlashButton(); showNotif("FLASH GAGAL","error"); }
+}
+
+function openModal(id){ renderAll(); document.getElementById(id).classList.add("open"); }
+function closeModal(id){ document.getElementById(id).classList.remove("open"); }
+function closeModalOutside(e,id){ if(e.target.id===id) closeModal(id); }
+
+function renderSos(){
+  const q=norm(document.getElementById("sosSearch").value||"");
+  const list=getSos().filter(x=>!q||norm(x.resi).includes(q));
+  document.getElementById("sosList").innerHTML=list.length?list.map(x=>`<div class="item ${x.notFound?"not-found":""}"><div class="item-main"><div class="item-resi">${esc(x.resi)}</div><div class="item-meta">${esc(x.ekspedisi||"-")} • ${x.notFound?"TIDAK DITEMUKAN":"Lokal • "+esc(x.jam||"")}</div></div><button class="item-delete" onclick="hapusSatuSos('${esc(x.resi)}')">HAPUS</button></div>`).join(""):`<div class="empty">Daftar darurat kosong.</div>`;
+}
+function renderAll(){
+  const S=getS(), sos=getSos(), b=getBatal();
+  document.getElementById("statDicetak").innerText=(S.cache.dicetak||[]).length;
+  document.getElementById("statSos").innerText=sos.length;
+  document.getElementById("statAntrean").innerText=(S.antrean||[]).length;
+  document.getElementById("sosBtnCount").innerText=sos.length;
+  document.getElementById("sosModalCount").innerText=sos.length;
+  document.getElementById("batalBtnCount").innerText=b.length;
+  document.getElementById("batalModalCount").innerText=b.length;
+  document.getElementById("antreanModalCount").innerText=(S.antrean||[]).length;
+  renderSos();
+  const bq=norm(document.getElementById("batalSearch")?.value||"");
+  const bf=b.filter(x=>!bq||norm(x.resi).includes(bq));
+  document.getElementById("batalList").innerHTML=bf.length?bf.map(x=>`<div class="item item-not-found"><div class="item-main"><div class="item-resi">${esc(x.resi)}</div><div class="item-meta">${esc(x.sumber)} • ${esc(x.alasan||"BATAL")}</div></div></div>`).join(""):`<div class="empty">Tidak ada data batal aktif (-).</div>`;
+  document.getElementById("antreanList").innerHTML=S.antrean.length?S.antrean.slice().reverse().map(x=>`<div class="item"><div class="item-main"><div class="item-resi">${esc(x.resi)}</div><div class="item-meta">${esc(x.jenis)} • menunggu KIRIM</div></div></div>`).join(""):`<div class="empty">Antrean kosong.</div>`;
+}
+updateRobotButton(); updateFlashButton(); renderAll();
+</script>
+</body>
+</html>

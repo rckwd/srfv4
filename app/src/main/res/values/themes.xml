@@ -1,0 +1,7 @@
+<resources>
+    <style name="Theme.SRF" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="android:statusBarColor">#0E192B</item>
+        <item name="android:navigationBarColor">#0E192B</item>
+        <item name="android:windowBackground">@android:color/black</item>
+    </style>
+</resources>
